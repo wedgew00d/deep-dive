@@ -43,7 +43,8 @@
 // 起動の見張り：スクリプトが1本でも読みこめない・起動中にエラーが出る・起動が終わらない、のどれでも、黒い箱のまま黙らずに理由と「再読みこみ」を出す
 (function () {
   var failed = false;
-  function fail(msg) { if (window.__ready || failed) return; failed = true;      // 最初の理由を残す（1本欠けると、後ろのファイルでも続けてエラーが出る） var m = document.getElementById('bootMsg'), r = document.getElementById('bootReload'); if (!m) return; m.textContent = msg; m.className = 'bad'; r.hidden = false; r.onclick = function () { location.reload(); }; }
+  // 最初の理由を残す（1本欠けると、後ろのファイルでも続けてエラーが出る）
+  function fail(msg) { if (window.__ready || failed) return; failed = true; var m = document.getElementById('bootMsg'), r = document.getElementById('bootReload'); if (!m) return; m.textContent = msg; m.className = 'bad'; r.hidden = false; r.onclick = function () { location.reload(); }; }
   window.__bootFail = fail;
   addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') fail('ファイルを読みこめませんでした（' + String(t.src || '').split('/').pop() + '）。再読みこみしてください。'); else if (!window.__ready) fail('起動中にエラーが出ました。再読みこみしてください。' + (e.message ? '（' + e.message + '）' : '')); }, true);
   addEventListener('load', function () { setTimeout(function () { fail('起動が終わりませんでした。再読みこみしてください。'); }, 4000); });
