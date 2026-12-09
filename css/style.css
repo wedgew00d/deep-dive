@@ -1,0 +1,38 @@
+html,body{margin:0;height:100%;background:#03060a;overflow:hidden;touch-action:none;
+  font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic UI",system-ui,sans-serif;color:#d8dde6;
+  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#frame{position:fixed;inset:0;overflow:hidden}
+#view{position:absolute;left:0;right:0;top:0;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}
+canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block;background:#000;flex:none}
+/* UI はドットにしない（読みやすさ優先） */
+#hud{position:absolute;left:0;top:0;pointer-events:none;background:none;image-rendering:auto}
+#ver{position:absolute;left:14px;top:12px;font-size:11px;letter-spacing:.1em;color:rgba(232,244,255,.72);text-shadow:0 1px 2px rgba(0,0,0,.8);pointer-events:none}
+#ver span{display:block;margin-top:2px;opacity:.8}
+#note{position:absolute;left:50%;top:40%;transform:translateX(-50%);display:none;max-width:80%;font-size:12px;color:#ffb84d;line-height:1.5}
+#fxBtn,#fsBtn{position:absolute;right:12px;top:10px;font:inherit;font-size:12px;letter-spacing:.08em;color:#d8ffe8;background:rgba(8,12,22,.5);
+  border:1px solid rgba(216,255,232,.35);border-radius:14px;padding:4px 12px}
+#fsBtn{top:44px;display:none} body.touch #fsBtn{display:block}
+#fxPanel{position:absolute;right:12px;top:42px;width:270px;max-height:calc(100% - 56px);overflow-y:auto;box-sizing:border-box;padding:10px;border-radius:10px;background:rgba(8,12,22,.88);border:1px solid rgba(255,255,255,.18);display:none;z-index:5;touch-action:pan-y}
+#fxPanel.show{display:block}
+body.touch #fxPanel{top:78px;max-height:calc(100% - 90px)}
+.pbtn{display:block;width:100%;text-align:left;font:inherit;font-size:12px;color:#aab4c4;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:6px 9px;margin:0 0 5px}
+.pbtn.on{color:#fff;border-color:rgba(168,246,255,.55);background:rgba(82,214,255,.14)} .pbtn.master{margin-bottom:9px;font-weight:600} .pbtn:disabled{opacity:.4}
+.wrow{display:flex;gap:6px;align-items:center;margin:0 0 9px;font-size:12px;color:#fff} .wrow span{margin-right:2px}
+.wbtn{flex:1;font:inherit;font-size:12px;color:#ffe6bd;background:rgba(255,196,110,.1);border:1px solid rgba(255,226,168,.5);border-radius:6px;padding:6px 0}
+.srow{display:block;margin-top:9px;padding-top:9px;border-top:1px solid rgba(255,255,255,.14);font-size:12px;color:#fff}
+.srow input{display:block;width:100%;margin-top:7px;touch-action:pan-x}
+.shint{font-size:11px;color:#9aa6b8;line-height:1.5;margin-top:4px}
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:center;
+  padding:7px 12px;font-size:12px;letter-spacing:.05em;background:linear-gradient(transparent,rgba(3,6,10,.8) 60%);pointer-events:none}
+#bar b{font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:1px 6px;margin-right:5px;font-size:11px}
+body.touch #bar{display:none}
+.stick{position:absolute;width:116px;height:116px;margin:-58px 0 0 -58px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(10,14,24,.22);display:none;pointer-events:none}
+.stick.active{border-color:rgba(168,246,255,.6)}
+.stick:not(.active){margin:0;left:26px;bottom:30px;top:auto}
+.stick-knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(168,246,255,.3);border:1px solid rgba(255,255,255,.5)}
+.tbtn{position:absolute;display:none;align-items:center;justify-content:center;border-radius:50%;border:1px solid rgba(168,246,255,.55);
+  color:#e3f8ff;background:rgba(10,14,24,.3);font:700 12px ui-monospace,Menlo,monospace;letter-spacing:1.5px;pointer-events:none}
+.tbtn.boost{width:96px;height:96px;right:18px;bottom:22px}
+.tbtn.lamp{width:66px;height:66px;right:126px;bottom:22px;border-color:rgba(255,226,168,.65);color:#ffe6bd;font:700 22px "Hiragino Sans","Noto Sans JP",sans-serif;letter-spacing:0}
+.tbtn.on{transform:scale(.93);border-color:#fff;background:rgba(82,214,255,.45)}
+body.touch .stick{display:block} body.touch .tbtn{display:flex}

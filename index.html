@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>深海ルック試作 01（ドット絵＋3Dの舞台・水中）</title>
+<meta name="claude:search" content="ドット絵のダイバーを 3D の海の中で泳がせる、見た目の確認用の試作。水面の下の浅瀬から、細い縦穴を抜けて、暗い洞の海底まで潜れる。深さで水の色が変わり、光の筋、コースティクス、マリンスノー、泡、魚の群れ、くらげ、ライトの光と影がある。2.5D のピクセルアート、潜水、ダイビングの探索ゲーム風。">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="frame">
+  <div id="view"><canvas id="c"></canvas></div>
+  <canvas id="hud"></canvas>
+  <div id="ver"></div>
+  <div id="note"></div>
+  <button id="fxBtn">演出：ON</button>
+  <button id="fsBtn">全画面：OFF</button>
+  <div id="fxPanel"><div id="fxList"></div></div>
+  <div class="stick" id="stick"><div class="stick-knob" id="stickKnob"></div></div>
+  <div class="tbtn boost" data-act="boost">BOOST</div>
+  <div class="tbtn lamp" data-act="lamp">灯</div>
+  <div id="bar">
+    <span><b>W A S D / 矢印</b>泳ぐ</span>
+    <span><b>Space / Shift</b>強く蹴る</span>
+    <span><b>F</b>ライトの入切</span>
+    <span><b>1 2 3</b>浅瀬・中層・深部へ移動</span>
+    <span><b>P</b>演出の入切</span><span><b>M</b>音</span>
+  </div>
+</div>
+<script src="lib/three.min.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/diver.js"></script>
+<script src="js/stage.js"></script>
+<script src="js/fx.js"></script>
+<script src="js/hud.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
