@@ -36,3 +36,15 @@ body.touch #bar{display:none}
 .tbtn.lamp{width:66px;height:66px;right:126px;bottom:22px;border-color:rgba(255,226,168,.65);color:#ffe6bd;font:700 22px "Hiragino Sans","Noto Sans JP",sans-serif;letter-spacing:0}
 .tbtn.on{transform:scale(.93);border-color:#fff;background:rgba(82,214,255,.45)}
 body.touch .stick{display:block} body.touch .tbtn{display:flex}
+/* 起動画面（後ろで舞台が動いている上に、薄く暗い幕を掛ける） */
+#boot{position:absolute;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(3,10,18,.5),rgba(3,8,14,.86));transition:opacity .5s}
+#boot.hide{opacity:0;pointer-events:none}
+.bt-box{width:min(88%,440px);padding:18px 20px 20px;box-sizing:border-box;text-align:center;border-top:1px solid rgba(168,246,255,.6);border-bottom:1px solid rgba(168,246,255,.6);background:rgba(6,14,24,.5)}
+.bt-tag{font:600 11px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.3em;color:rgba(255,196,110,.95)}
+.bt-box h1{margin:8px 0 10px;font-size:22px;font-weight:600;letter-spacing:.24em;color:#ecfcff;text-shadow:0 0 12px rgba(82,214,255,.6)}
+#bootMsg{font-size:12px;letter-spacing:.1em;color:rgba(168,246,255,.85);line-height:1.6;min-height:1.6em} #bootMsg.bad{color:#ffb84d}
+#bootKeys{margin:10px 0 2px;font-size:12px;line-height:1.9;color:#c8d6e4;letter-spacing:.04em}
+#bootKeys b{font-weight:600;color:#fff;border:1px solid rgba(255,255,255,.28);border-radius:4px;padding:1px 6px;margin:0 5px 0 8px;font-size:11px;white-space:nowrap}
+#bootBtn,#bootReload{margin-top:14px;font:inherit;font-size:14px;letter-spacing:.3em;color:#ecfcff;background:rgba(82,214,255,.16);border:1px solid rgba(168,246,255,.7);border-radius:4px;padding:10px 26px 10px 30px}
+#bootBtn[hidden],#bootReload[hidden]{display:none} #bootReload{color:#ffe6bd;border-color:rgba(255,226,168,.7);background:rgba(255,196,110,.12)}
+@media (max-height:340px){.bt-box{padding:10px 16px 12px}.bt-box h1{margin:4px 0 4px;font-size:18px}#bootKeys{margin:4px 0 0;line-height:1.7}#bootBtn,#bootReload{margin-top:8px;padding:7px 22px 7px 26px}}

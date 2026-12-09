@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.1.1';
+const VERSION = 'v0.1.2';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -19,7 +19,7 @@ const SEENAME = ['0（素のまま）', '1', '2', '3', '4（強め）'];
 
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance' }); } catch (e) { FX.ok = false; }
-if (!FX.ok) { $('note').textContent = 'この環境では WebGL が使えないため、表示できません。'; $('note').style.display = 'block'; return; }
+if (!FX.ok) { if (window.__bootFail) window.__bootFail('この環境では WebGL が使えないため、表示できません。'); $('bootReload').hidden = true; return; }
 renderer.setPixelRatio(1); renderer.autoClear = false;
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.BasicShadowMap;     // 影は硬い縁のまま（ドットに合う）
 const gl = renderer.getContext();
@@ -166,9 +166,12 @@ function draw() {
 // ---- 入力（キー、タッチのスティック＝8方向より細かい向き、パッド） ----
 const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'boost', ShiftLeft: 'boost', ShiftRight: 'boost', KeyK: 'boost', KeyF: 'lamp', KeyE: 'lamp', KeyL: 'lamp', KeyJ: 'lamp' };
 const held = { left: false, right: false, up: false, down: false, boost: false, lamp: false }, latch = { lamp: 0 };
+let started = /[?&]manual/.test(location.search);      // 起動画面で「潜行開始」を押すまでは、入力を受けない（後ろで舞台は動いている）
 let fakePad = null, padSeen = false, boostLock = false;      // 右クリックで「強く蹴る」を入れっぱなしにする（もう一度で戻す）
 function wake() { if (AU) try { AU.start(); } catch (_) { } }
-addEventListener('keydown', e => { const act = KEYMAP[e.code]; if (act) e.preventDefault(); if (e.repeat) return; wake();
+addEventListener('keydown', e => { const act = KEYMAP[e.code]; if (act) e.preventDefault(); if (e.repeat) return;
+  if (!started) { if (window.__ready && (e.code === 'Enter' || e.code === 'Space')) start(); return; }
+  wake();
   if (e.code === 'KeyP') { FX.on = !FX.on; fxUI(); return; }
   if (e.code === 'KeyM' && AU) { AU.toggle(); return; }
   if (e.code === 'Digit1' || e.code === 'Digit2' || e.code === 'Digit3') { warp(+e.code.slice(5) - 1); return; }
@@ -185,9 +188,11 @@ function stickMove(e) { const reach = (stickEl.offsetWidth || 116) * 0.34; let d
   const m = Math.hypot(dx, dy) / reach; if (m < 0.22) { stick.ax = stick.ay = 0; } else { stick.ax = dx / reach; stick.ay = -dy / reach; }
   knob.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; }
 function stickEnd() { stick.id = null; stick.ax = stick.ay = 0; stickEl.classList.remove('active'); stickEl.style.left = stickEl.style.top = ''; knob.style.transform = ''; }
-function setTouch(v) { if (isTouch === v) return; isTouch = v; document.body.classList.toggle('touch', v); layout(); }
-frame.addEventListener('pointerdown', e => { wake();
+function setTouch(v) { if (isTouch === v) return; isTouch = v; document.body.classList.toggle('touch', v); layout(); bootKeys(); }
+frame.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch') setTouch(true);
+  if (!started) return;
+  wake();
   if (e.target.closest('button,#fxPanel')) return;
   if (e.pointerType !== 'touch') return;
   e.preventDefault();
@@ -198,12 +203,13 @@ addEventListener('pointermove', e => { if (e.pointerId === stick.id) stickMove(e
 function pointerEnd(e) { if (e.pointerId === stick.id) stickEnd(); pointers.delete(e.pointerId); }
 addEventListener('pointerup', pointerEnd); addEventListener('pointercancel', pointerEnd);
 for (const type of ['touchend', 'touchcancel']) addEventListener(type, e => { if (e.touches.length === 0 && (stick.id !== null || pointers.size)) { stickEnd(); pointers.clear(); showButtons({}); } }, { passive: true });
-frame.addEventListener('mousedown', e => { if (e.button !== 2 || e.target.closest('button,#fxPanel')) return; e.preventDefault(); wake(); boostLock = !boostLock; if (AU) AU.event({ t: 'boost', on: boostLock }); });
+frame.addEventListener('mousedown', e => { if (!started || e.button !== 2 || e.target.closest('button,#fxPanel')) return; e.preventDefault(); wake(); boostLock = !boostLock; if (AU) AU.event({ t: 'boost', on: boostLock }); });
 frame.addEventListener('contextmenu', e => e.preventDefault());
 function releaseAll() { for (const k in held) held[k] = false; stickEnd(); pointers.clear(); showButtons({}); }
 addEventListener('blur', releaseAll);
 function readInput() {
   if (ext) return Object.assign({}, ext);
+  if (!started) return {};
   const inp = { left: held.left, right: held.right, up: held.up, down: held.down, boost: held.boost || boostLock, lamp: false };
   const tt = {}; for (const act of pointers.values()) if (act) { tt[act] = true; if (act === 'boost') inp.boost = true; }
   if (isTouch) showButtons(tt);
@@ -242,10 +248,14 @@ $('fxBtn').addEventListener('click', () => $('fxPanel').classList.toggle('show')
     Promise.resolve(p).then(() => { if (isFs() && screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => { }); })
       .catch(() => { fsBtn.textContent = '全画面：使えません'; setTimeout(show, 1800); }); });
   document.addEventListener('fullscreenchange', () => { show(); layout(); }); show(); }
+// 起動画面
+function bootKeys() { $('bootKeys').innerHTML = isTouch ? '<b>左のスティック</b>泳ぐ<b>BOOST</b>強く蹴る<b>灯</b>ライトの入切' : '<b>W A S D / 矢印</b>泳ぐ<b>Space / Shift</b>強く蹴る<br><b>右クリック</b>強く蹴るの入切<b>F</b>ライトの入切'; }
+function start() { if (started) return; started = true; window.__started = true; $('boot').classList.add('hide'); wake(); hud.call = { z: zoneWas, t: 0 }; }
+$('bootBtn').addEventListener('click', start);
 let fps = 0, fpsN = 0, fpsT = performance.now();
 function info() { $('ver').innerHTML = '深海ルック試作 ' + VERSION + '<span>' + fps + 'fps ・ ' + W + '×' + H + ' → ' + (W * FS) + '×' + (H * FS) + (HALF ? '' : ' ・ 8bit') + '</span>'; }
 
-window.__game = { get sim() { return sim; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
+window.__game = { get sim() { return sim; }, get started() { return started; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
   step(n) { for (let i = 0; i < (n || 1); i++) tick(); update(); draw(); hud.draw(); }, fast(n) { for (let i = 0; i < (n || 1); i++) { tick(); update(); } draw(); hud.draw(); },
   pad(btns, axes) { fakePad = btns ? { axes: axes || [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: btns.includes(i) })) } : null; }, input(k) { ext = k; },
   place(x, y) { sim.p.x = x; sim.p.y = y; sim.p.vx = sim.p.vy = 0; cam.x = x; cam.y = y; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(y); hud.setZone(zoneWas, true); }, layout };
@@ -254,12 +264,14 @@ function loop(now) {
   requestAnimationFrame(loop);                          // 先に次のコマを予約する（途中で落ちても止まらない）
   if (!RT) { layout(); last = now; if (!RT) return; }   // 読みこみ時に枠の大きさが 0 だった場合は、ここで作り直す
   acc += Math.min(0.1, (now - last) / 1000); last = now; let n = 0; while (acc >= 1 / 60 && n < 5) { tick(); acc -= 1 / 60; n++; }
+  if (!started && navigator.getGamepads) for (const g of navigator.getGamepads()) if (g && g.buttons.some(b => b.pressed)) { start(); break; }      // パッドのボタンでも始められる
   update(); draw(); hud.draw();
   fpsN++; if (now - fpsT >= 500) { fps = Math.round(fpsN * 1000 / (now - fpsT)); fpsN = 0; fpsT = now; info(); }
 }
 document.body.classList.toggle('touch', isTouch);
 addEventListener('resize', layout); if (window.visualViewport) visualViewport.addEventListener('resize', layout);
 if (window.ResizeObserver) new ResizeObserver(() => layout()).observe(frame);
-layout(); fxUI(); camClamp();
+layout(); fxUI(); camClamp(); bootKeys();
+window.__ready = true; $('bootMsg').textContent = started ? '' : 'クリック / タップ / Enter / パッドのボタンで開始'; $('bootBtn').hidden = false; if (started) $('boot').classList.add('hide');
 if (!/[?&]manual/.test(location.search)) requestAnimationFrame(loop);
 })();

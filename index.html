@@ -20,6 +20,16 @@
   <div class="stick" id="stick"><div class="stick-knob" id="stickKnob"></div></div>
   <div class="tbtn boost" data-act="boost">BOOST</div>
   <div class="tbtn lamp" data-act="lamp">灯</div>
+  <div id="boot">
+    <div class="bt-box">
+      <div class="bt-tag">DEEP DIVE // LOOK TEST</div>
+      <h1>深海ルック試作 01</h1>
+      <div id="bootMsg">読みこみ中…</div>
+      <div id="bootKeys"></div>
+      <button id="bootBtn" hidden>潜行開始</button>
+      <button id="bootReload" hidden>再読みこみ</button>
+    </div>
+  </div>
   <div id="bar">
     <span><b>W A S D / 矢印</b>泳ぐ</span>
     <span><b>Space / Shift</b>強く蹴る</span>
@@ -29,6 +39,16 @@
     <span><b>P</b>演出の入切</span><span><b>M</b>音</span>
   </div>
 </div>
+<script>
+// 起動の見張り：スクリプトが1本でも読みこめない・起動中にエラーが出る・起動が終わらない、のどれでも、黒い箱のまま黙らずに理由と「再読みこみ」を出す
+(function () {
+  var failed = false;
+  function fail(msg) { if (window.__ready || failed) return; failed = true;      // 最初の理由を残す（1本欠けると、後ろのファイルでも続けてエラーが出る） var m = document.getElementById('bootMsg'), r = document.getElementById('bootReload'); if (!m) return; m.textContent = msg; m.className = 'bad'; r.hidden = false; r.onclick = function () { location.reload(); }; }
+  window.__bootFail = fail;
+  addEventListener('error', function (e) { var t = e.target; if (t && t.tagName === 'SCRIPT') fail('ファイルを読みこめませんでした（' + String(t.src || '').split('/').pop() + '）。再読みこみしてください。'); else if (!window.__ready) fail('起動中にエラーが出ました。再読みこみしてください。' + (e.message ? '（' + e.message + '）' : '')); }, true);
+  addEventListener('load', function () { setTimeout(function () { fail('起動が終わりませんでした。再読みこみしてください。'); }, 4000); });
+})();
+</script>
 <script src="lib/three.min.js"></script>
 <script src="js/sim.js"></script>
 <script src="js/audio.js"></script>
