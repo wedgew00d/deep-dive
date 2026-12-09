@@ -28,6 +28,7 @@ function build(o) {
     const num = H.depth.toFixed(1), ny = top + (compact ? 35 : 40); cx.fillText(num, mx + 30, ny);
     cx.textAlign = 'left'; cx.font = '600 11px ui-monospace,Menlo,Consolas,monospace'; sp(2); cx.fillText('m', mx + 34, ny);
     cx.fillStyle = C + '0.7)'; cx.fillText('DEPTH', mx - bw / 2 + 8, top + 13);
+    if (H.boost) { cx.fillStyle = A + '0.95)'; cx.fillText('BOOST', mx - bw / 2 + 8, ny); cx.fillRect(mx - bw / 2 + 8, ny + 4, 38, 1.5); }      // 右クリックで入れっぱなしにしている間だけ出す
     cx.textAlign = 'right'; cx.fillStyle = H.lamp ? A + '0.95)' : C + '0.4)'; cx.fillText(H.lamp ? 'LAMP ON' : 'LAMP OFF', mx + bw / 2 - 8, top + 13);
     // 層の名前（いつも小さく出す）
     const z = H.zones[H.zone]; cx.textAlign = 'center'; cx.fillStyle = C + '0.8)'; sp(2); cx.font = '600 11px ui-monospace,Menlo,Consolas,monospace';

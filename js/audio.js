@@ -13,6 +13,7 @@ function blip(f0, f1, dur, vol, delay) { if (!c) return; const t = c.currentTime
 function event(e) { if (!c) return;
   if (e.t === 'exhale') for (let i = 0; i < 7; i++) blip(260 + Math.random() * 240, 620 + Math.random() * 500, 0.07 + Math.random() * 0.05, 0.035, i * 0.05 + Math.random() * 0.03);
   else if (e.t === 'lamp') { blip(e.on ? 900 : 600, e.on ? 1400 : 380, 0.05, 0.05); blip(180, 120, 0.04, 0.06); }
+  else if (e.t === 'boost') blip(e.on ? 300 : 460, e.on ? 620 : 240, 0.09, 0.05);
   else if (e.t === 'zone') { blip(520, 520, 0.18, 0.04); blip(780, 780, 0.3, 0.035, 0.12); } }
 G.DiveAudio = { start, event, toggle() { on = !on; if (master) master.gain.value = on ? 1 : 0; return on; }, get ready() { return !!c; } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -33,6 +33,8 @@ with sync_playwright() as p:
       // 魚は、近づくと逃げる（いちばん近い魚との距離が、じっとしていれば開く）
       {const f=s.fish[0]; g.place(f.x+10,f.y); const d0=Math.hypot(f.x-s.p.x,f.y-s.p.y); run({},60); o.flee=[d0, Math.hypot(f.x-s.p.x,f.y-s.p.y)]}
       g.pad([0],[0.9,0]); g.input(null); g.place(300,-100); const x0=s.p.x; g.fast(30); o.pad=[s.p.x-x0>10, s.p.boost]; g.pad(null);
+      {const fr=document.getElementById('frame'),rc=()=>fr.dispatchEvent(new MouseEvent('mousedown',{button:2,bubbles:true,cancelable:true})); rc(); const a=g.boostLock; g.input(null); g.place(300,-100); g.pad([],[0.9,0]); g.fast(30); const bs=s.p.boost; rc(); o.rmb=[a,bs,g.boostLock]; g.pad(null);}
+      g.place(300,-300); run({ax:0,ay:-1},60); o.rot=[g.hero.rot]; run({ax:1,ay:0},60); o.rot.push(g.hero.rot);
       o.fx=[g.FX.on, g.seeNow()];
       for(const k of ['atmo','caus','snow','wob','shadow','rim','bloom','dof','grade','hud']){g.FX[k]=false;g.step(2);g.FX[k]=true}
       g.FX.on=false; g.step(3); g.FX.on=true; g.see(0); g.step(2); g.see(4); g.step(2); g.see(2);
@@ -51,6 +53,8 @@ with sync_playwright() as p:
     check('息の泡が出る。魚が場外へ出ていない', r['bubbles'] >= 0 and r['fish'] == 80 and r['fishOk'], (r['bubbles'], r['fish']))
     check('魚は近づくと逃げる', r['flee'][1] > r['flee'][0] + 15, [round(v, 1) for v in r['flee']])
     check('パッドのスティックで泳げ、×で強く蹴る', r['pad'] == [True, True], r['pad'])
+    check('右クリックで「強く蹴る」が入れっぱなしになり、もう一度で戻る', r['rmb'] == [True, True, False], r['rmb'])
+    check('急な潜行で頭が回り、水平に戻ると戻る', r['rot'] == [True, False], r['rot'])
     check('演出は入、見え方は 2 で始まる', r['fx'] == [True, 2], r['fx'])
     px = r['px']
     check('絵が出ている（浅瀬は明るく、深いほど暗い。どこも真っ黒ではない）', px[0][0] > px[1][0] > px[2][0] > 3 and px[0][0] < 200 and px[2][1] > 30, [[round(v, 1) for v in q] for q in px])

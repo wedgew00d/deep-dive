@@ -2,7 +2,7 @@
 // 1コマの流れ：影（ライトの1灯）→ 舞台（低解像度＋奥行き。粒と泡も一緒）→ もやと光（別の絵）→ にじみ・ぼかし → 画面の解像度で合成（ここで水のゆらぎを掛ける）。
 (function () {
 'use strict';
-const VERSION = 'v0.1.0';
+const VERSION = 'v0.1.1';
 const Z = DiveSim, AU = window.DiveAudio;
 const $ = id => document.getElementById(id), clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const frame = $('frame'), canvas = $('c');
@@ -136,7 +136,7 @@ function update() {
   S.backdrop.position.x = cx; S.backdrop.position.y = cy;
   F.updateLights(); SU.uTime.value = tSec; F.heroU.uRim.value = on('rim') ? 1 : 0; F.heroU.uSee.value = F.backU.uSee.value = SEE / 4;
   camera.position.set(cx, cy, CAMD); camera.rotation.set(0, 0, 0); camera.updateMatrixWorld(); SU.uCam.value.copy(camera.position);
-  hud.depth = Math.max(0, -p.y * Z.M_PER_UNIT); hud.lamp = p.lamp; hud.glow = FX.hud;
+  hud.depth = Math.max(0, -p.y * Z.M_PER_UNIT); hud.lamp = p.lamp; hud.boost = boostLock; hud.glow = FX.hud;
   mFinal.uniforms.uVig.value = 0.36 + 0.22 * clamp(-cam.y / 700, 0, 1);
   col.setRGB(f[0], f[1], f[2]);
 }
@@ -166,7 +166,7 @@ function draw() {
 // ---- 入力（キー、タッチのスティック＝8方向より細かい向き、パッド） ----
 const KEYMAP = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Space: 'boost', ShiftLeft: 'boost', ShiftRight: 'boost', KeyK: 'boost', KeyF: 'lamp', KeyE: 'lamp', KeyL: 'lamp', KeyJ: 'lamp' };
 const held = { left: false, right: false, up: false, down: false, boost: false, lamp: false }, latch = { lamp: 0 };
-let fakePad = null, padSeen = false;
+let fakePad = null, padSeen = false, boostLock = false;      // 右クリックで「強く蹴る」を入れっぱなしにする（もう一度で戻す）
 function wake() { if (AU) try { AU.start(); } catch (_) { } }
 addEventListener('keydown', e => { const act = KEYMAP[e.code]; if (act) e.preventDefault(); if (e.repeat) return; wake();
   if (e.code === 'KeyP') { FX.on = !FX.on; fxUI(); return; }
@@ -198,12 +198,13 @@ addEventListener('pointermove', e => { if (e.pointerId === stick.id) stickMove(e
 function pointerEnd(e) { if (e.pointerId === stick.id) stickEnd(); pointers.delete(e.pointerId); }
 addEventListener('pointerup', pointerEnd); addEventListener('pointercancel', pointerEnd);
 for (const type of ['touchend', 'touchcancel']) addEventListener(type, e => { if (e.touches.length === 0 && (stick.id !== null || pointers.size)) { stickEnd(); pointers.clear(); showButtons({}); } }, { passive: true });
+frame.addEventListener('mousedown', e => { if (e.button !== 2 || e.target.closest('button,#fxPanel')) return; e.preventDefault(); wake(); boostLock = !boostLock; if (AU) AU.event({ t: 'boost', on: boostLock }); });
 frame.addEventListener('contextmenu', e => e.preventDefault());
 function releaseAll() { for (const k in held) held[k] = false; stickEnd(); pointers.clear(); showButtons({}); }
 addEventListener('blur', releaseAll);
 function readInput() {
   if (ext) return Object.assign({}, ext);
-  const inp = { left: held.left, right: held.right, up: held.up, down: held.down, boost: held.boost, lamp: false };
+  const inp = { left: held.left, right: held.right, up: held.up, down: held.down, boost: held.boost || boostLock, lamp: false };
   const tt = {}; for (const act of pointers.values()) if (act) { tt[act] = true; if (act === 'boost') inp.boost = true; }
   if (isTouch) showButtons(tt);
   let ax = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), ay = (inp.up ? 1 : 0) - (inp.down ? 1 : 0), padLamp = false;
@@ -244,7 +245,7 @@ $('fxBtn').addEventListener('click', () => $('fxPanel').classList.toggle('show')
 let fps = 0, fpsN = 0, fpsT = performance.now();
 function info() { $('ver').innerHTML = '深海ルック試作 ' + VERSION + '<span>' + fps + 'fps ・ ' + W + '×' + H + ' → ' + (W * FS) + '×' + (H * FS) + (HALF ? '' : ' ・ 8bit') + '</span>'; }
 
-window.__game = { get sim() { return sim; }, get hero() { return A; }, hud, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
+window.__game = { get sim() { return sim; }, get boostLock() { return boostLock; }, get hero() { return A; }, hud, FX, see(v) { SEE = v; }, seeNow() { return SEE; }, fxUI, S, F, cam, warp, get view() { return [W, H, FS]; },
   step(n) { for (let i = 0; i < (n || 1); i++) tick(); update(); draw(); hud.draw(); }, fast(n) { for (let i = 0; i < (n || 1); i++) { tick(); update(); } draw(); hud.draw(); },
   pad(btns, axes) { fakePad = btns ? { axes: axes || [0, 0], buttons: Array.from({ length: 16 }, (_, i) => ({ pressed: btns.includes(i) })) } : null; }, input(k) { ext = k; },
   place(x, y) { sim.p.x = x; sim.p.y = y; sim.p.vx = sim.p.vy = 0; cam.x = x; cam.y = y; camClamp(); A.pony.init = false; zoneWas = Z.zoneAt(y); hud.setZone(zoneWas, true); }, layout };

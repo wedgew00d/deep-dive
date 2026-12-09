@@ -29,12 +29,12 @@ function simChain(ch, ax, ay, g, cur) { const p = ch.p;
   for (let i = 1; i < ch.n; i++) { const q = p[i], vx = (q.x - q.px) * 0.8, vy = (q.y - q.py) * 0.8; q.px = q.x; q.py = q.y; q.x += vx + cur; q.y += vy + g; }
   for (let k = 0; k < 3; k++) for (let i = 1; i < ch.n; i++) { const a = p[i - 1], b = p[i]; let dx = b.x - a.x, dy = b.y - a.y; const d = Math.hypot(dx, dy) || 0.001, e = (d - ch.seg) / d; b.x -= dx * e; b.y -= dy * e; } }
 const S3 = [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]], S2 = [[0, 0], [1, 0], [0, 1], [1, 1]], S1 = [[0, 0]];
-function mkActor() { return { pony: mkChain(8, 2.3), pose: null, bobT: 0 }; }
+function mkActor() { return { pony: mkChain(8, 2.3), pose: null, bobT: 0, rot: false }; }
 
 // 骨組み。座標は腰が原点、x が進む向き、y が下（画面と同じ）。d = 腰から肩への向き、b = 腹の側の向き
 function skeleton(h) {
   const a = h.lean, dx = Math.sin(a), dy = -Math.cos(a), bx = Math.cos(a), by = Math.sin(a), s = h.s, idle = 1 - s;
-  const sh = [dx * 10, dy * 10], ha = a * 0.4 + 0.1;                      // 頭は体ほど倒さない（前を見る）
+  const sh = [dx * 10, dy * 10], ha = a * 0.4 + 0.1 + Math.max(0, a - 1.5) * 0.75;                      // 頭は体ほど倒さない（前を見る）
   const hd = [sh[0] + Math.sin(ha) * 5.2 + 0.6, sh[1] - Math.cos(ha) * 5.2];
   const k = Math.sin(h.ph) * (0.9 + 3.4 * s), kv = Math.cos(h.ph) * (0.9 + 3.4 * s), reach = 12.6 - idle * 1.8, sp = idle * 2.4;
   const f1 = [-dx * reach + bx * (k + sp), -dy * reach + by * (k + sp)], f2 = [-dx * reach + bx * (-k - sp * 0.2), -dy * reach + by * (-k - sp * 0.2)];
@@ -78,16 +78,18 @@ function drawDiver(A, h, cx, cy) {
   seg(sk.b[0], sk.b[1], sk.legF[0], sk.legF[1], S3, P.NV1); seg(sk.b[0], sk.b[1], sk.legF[0], sk.legF[1], S1, P.BL2);
   seg(sk.legF[0], sk.legF[1], sk.legF[2], sk.legF[3], S2, P.NV1, P.NV2, 0.5);
   seg(sk.legF[2], sk.legF[3], sk.finF[0], sk.finF[1], S2, P.FIN1); seg(lerp(sk.legF[2], sk.finF[0], 0.55), lerp(sk.legF[3], sk.finF[1], 0.55), sk.finF[0], sk.finF[1], S3, P.FIN1); pen(r(sk.finF[0]), r(sk.finF[1]), P.FIN0);
+  // 急な潜行では、頭を 90 度回して描く（頭頂が進む向き、顔が下）。ドットの絵は 90 度なら崩れない
+  const hp = (dx, dy, c) => h.rot ? pen(kx - dy, ky + dx, c) : pen(kx + dx, ky + dy, c);
   // 頭：銀の髪、顔は前側だけ肌。目はマスクのガラス（光る色）
   for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { if (dx * dx + dy * dy > 11) continue;
     let c = P.HR1; if (dy <= -2 && dx <= 1 || dy === -3) c = P.HR2; if (dx <= -2 && dy >= 1) c = P.HR0;
     if (dx >= 0 && dy >= 0) c = dy === 3 ? P.SK0 : P.SK1; if (dx === 3 && dy === -1) c = P.SK1;
-    pen(kx + dx, ky + dy, c); }
-  pen(kx + 2, ky - 1, P.HR1); pen(kx + 1, ky - 1, P.HR1); pen(kx + 3, ky - 1, P.HR1); pen(kx - 1, ky + 2, P.HR1);
-  for (let i = -3; i <= 0; i++) pen(kx + i, ky, P.NV0);                                     // マスクのバンド
-  pen(kx + 1, ky, P.INK); pen(kx + 2, ky, P.BL1); pen(kx + 3, ky, P.BL2); pen(kx + 2, ky + 1, P.BL2); pen(kx + 1, ky + 1, P.INK);
-  pen(kx + 3, ky + 2, P.DUST); pen(kx + 4, ky + 2, P.TK0); pen(kx + 2, ky + 3, P.INK); pen(kx + 1, ky + 4, P.INK);        // レギュレーターとホース
-  pen(kx - 3, ky - 2, P.SC1); pen(kx - 4, ky - 2, P.SC1);                                   // 髪留め
+    hp(dx, dy, c); }
+  hp(2, -1, P.HR1); hp(1, -1, P.HR1); hp(3, -1, P.HR1); hp(-1, 2, P.HR1);
+  for (let i = -3; i <= 0; i++) hp(i, 0, P.NV0);                                     // マスクのバンド
+  hp(1, 0, P.INK); hp(2, 0, P.BL1); hp(3, 0, P.BL2); hp(2, 1, P.BL2); hp(1, 1, P.INK);
+  hp(3, 2, P.DUST); hp(4, 2, P.TK0); hp(2, 3, P.INK); hp(1, 4, P.INK);        // レギュレーターとホース
+  hp(-3, -2, P.SC1); hp(-4, -2, P.SC1);                                   // 髪留め
   // 手前の腕（上腕に赤い腕章）と、ライト
   seg(sx, sy, sk.armF[0], sk.armF[1], S2, P.CK1, P.SC1, 0.55); seg(sk.armF[0], sk.armF[1], sk.armF[2], sk.armF[3], S2, P.NV1);
   const ax = sk.armF[2], ay = sk.armF[3], ca = Math.cos(sk.as), sa = Math.sin(sk.as);
@@ -98,9 +100,10 @@ function drawDiver(A, h, cx, cy) {
 // 毎コマの更新（髪の紐）。p はルール側のダイバー（y は上が正なので、ここで画面の向きに返す）
 function step(A, p) {
   const s = clamp(p.spd / 1.6, 0, 1); A.bobT += 0.045;
-  const pose = { x: p.x, y: -p.y, face: p.face, lean: p.lean, ph: p.ph, s, aim: p.aim, t: p.t, lamp: p.lamp, bob: Math.round(Math.sin(A.bobT) * 1.4 * (1 - s)) };
+  if (p.lean > 2.0) A.rot = true; else if (p.lean < 1.72) A.rot = false;      // 切り替えの境目に幅を持たせる（行き来でちらつかない）
+  const pose = { rot: A.rot, x: p.x, y: -p.y, face: p.face, lean: p.lean, ph: p.ph, s, aim: p.aim, t: p.t, lamp: p.lamp, bob: Math.round(Math.sin(A.bobT) * 1.4 * (1 - s)) };
   A.pose = pose; const sk = skeleton(pose), hx = Math.round(sk.sh[0]) + Math.round(sk.hd[0] - sk.sh[0]), hy = Math.round(sk.sh[1]) + Math.round(sk.hd[1] - sk.sh[1]) + 1;
-  simChain(A.pony, pose.x + p.face * (hx - 3.5), pose.y + hy - 1.5, 0.012 + Math.sin(p.t * 0.031) * 0.02, Math.sin(p.t * 0.05) * 0.03 - p.face * 0.05);
+  simChain(A.pony, pose.x + p.face * (hx + (A.rot ? 1.5 : -3.5)), pose.y + hy + (A.rot ? -3.5 : -1.5), 0.012 + Math.sin(p.t * 0.031) * 0.02, Math.sin(p.t * 0.05) * 0.03 - p.face * 0.05);
 }
 // 板の中身：色（RGBA。A は 体=255、光る色=100）と、面の向き（R,G=向き、B=光る色、A=縁の強さ）。night-street と同じ形式
 const texA = new Uint8Array(N * 4), texB = new Uint8Array(N * 4);
